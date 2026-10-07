@@ -1,0 +1,79 @@
+# 🐳 Docker CLI Cheat Sheet: Практический гайд
+
+---
+
+## 1. Базовый Dockerfile (Пример с Apache)
+
+Создай файл с именем `Dockerfile` без расширения:
+
+```dockerfile
+# Базовый образ
+FROM httpd:2.4-alpine
+
+# Рабочая директория внутри контейнера
+WORKDIR /usr/local/apache2/htdocs/
+
+# Копирование собственного index.html в веб-корень Apache
+COPY index.html .
+
+# Открываем 80 порт
+EXPOSE 80
+
+# Команда запуска Apache на переднем плане (foreground)
+CMD ["httpd-foreground"]
+2. Сборка Образа (Build)
+# Сборка образа с тегом my-apache:v1 из текущей директории
+docker build -t my-apache:v1 .
+
+# Сборка без использования кэша (если нужно пересобрать начисто)
+docker build --no-cache -t my-apache:v1 .
+
+# Просмотр созданного образа в локальном реестре
+docker images
+3. Запуск и Настройка Контейнера (Run)
+# Стандартный запуск в фоне с пробросом порта (8080 хоста -> 80 контейнера)
+docker run -d -p 8080:80 --name apache-test my-apache:v1
+
+# Запуск с монтированием локальной папки с сайтом (Bind Mount)
+docker run -d \
+  -p 8080:80 \
+  --name apache-test \
+  -v $(pwd)/html:/usr/local/apache2/htdocs/ \
+  --restart unless-stopped \
+  my-apache:v1
+
+# Одноразовый запуск интерактивной консоли внутри контейнера (с автоудалением)
+docker run --rm -it my-apache:v1 sh
+4. Управление Запущенными Контейнерами
+# Посмотреть запущенный контейнер apache-test
+docker ps
+
+# Посмотреть все контейнеры (включая остановленные)
+docker ps -a
+
+# Посмотреть логи работы Apache (-f = поток в реальном времени)
+docker logs -f apache-test
+
+# Зайти в консоль работающего контейнера Apache
+docker exec -it apache-test sh
+
+# Остановка контейнера
+docker stop apache-test
+
+# Повторный запуск остановленного контейнера
+docker start apache-test
+
+# Перезапуск контейнера
+docker restart apache-test
+
+# Просмотр потребления ресурсов (CPU, RAM)
+docker stats apache-test
+5. Очистка и Удаление
+# Удаление конкретного контейнера (флаг -f принудительно остановит и удалит)
+docker rm -f apache-test
+
+# Удаление образа Apache
+docker rmi my-apache:v1
+
+# Полная очистка остановленных контейнеров и «висячих» образов
+docker system prune -f
